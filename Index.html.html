@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#17251f">
+<title>Onde Tudo Começou — Jogo completo</title>
+<style>
+:root{color-scheme:dark;--ink:#f6f0df;--muted:#c9c4b2;--gold:#e8c477}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#101a17;color:var(--ink);font-family:system-ui,-apple-system,Segoe UI,sans-serif;touch-action:none}
+canvas{display:block;width:100vw;height:100dvh;image-rendering:pixelated}
+.hud{position:fixed;top:max(9px,env(safe-area-inset-top));left:9px;right:9px;display:flex;justify-content:space-between;gap:6px;pointer-events:none;z-index:2}
+.pill{background:#101a17df;border:1px solid #ffffff35;border-radius:11px;padding:7px 10px;font-size:11px;box-shadow:0 3px 12px #0005}
+#mission{position:fixed;top:53px;left:9px;max-width:min(76vw,440px);background:#101a17e8;border:1px solid #ffffff30;border-radius:11px;padding:8px 10px;font-size:11px;line-height:1.35;pointer-events:none;z-index:2}
+#controls{position:fixed;bottom:max(15px,env(safe-area-inset-bottom));left:12px;right:12px;display:flex;justify-content:space-between;align-items:end;pointer-events:none;z-index:3}
+.pad{display:grid;grid-template-columns:repeat(3,47px);grid-template-rows:repeat(2,43px);gap:4px;pointer-events:auto}
+.ctrl,.action{border:1px solid #ffffff55;background:#14221de8;color:white;border-radius:12px;font-size:18px;font-weight:800;box-shadow:0 3px 10px #0005;touch-action:none}
+.ctrl:active,.action:active{background:#526b4c}.ctrl.up{grid-column:2}.ctrl.left{grid-column:1;grid-row:2}.ctrl.down{grid-column:2;grid-row:2}.ctrl.right{grid-column:3;grid-row:2}
+.actions{display:flex;gap:7px;pointer-events:auto;align-items:end}.action{width:66px;height:57px;font-size:11px}.action.primary{background:#87632c}
+#dialogue,#panel{position:fixed;left:50%;bottom:calc(max(94px,env(safe-area-inset-bottom) + 86px));transform:translateX(-50%);width:min(93vw,590px);background:#14221df7;border:2px solid #d8bd7b;border-radius:14px;padding:13px 15px;display:none;box-shadow:0 8px 30px #0009;z-index:4}
+#speaker{font-weight:900;color:#f1cb7b;font-size:12px;margin-bottom:5px}#line{font-size:14px;line-height:1.42;white-space:pre-line}
+#choices{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.choice{background:#d9b86c;color:#172018;border:0;border-radius:8px;padding:9px 12px;font-weight:850;font-size:12px}.choice.alt{background:#46584a;color:#fff}
+#toast{position:fixed;top:100px;left:50%;transform:translateX(-50%);background:#15251ff2;border:1px solid #e2c477;border-radius:10px;padding:9px 13px;font-size:12px;display:none;max-width:90vw;text-align:center;z-index:5}
+#hint{position:fixed;bottom:7px;left:50%;transform:translateX(-50%);font-size:9px;color:#eee2c1b5;white-space:nowrap;pointer-events:none;z-index:2}
+#intro{position:fixed;inset:0;background:linear-gradient(#101a17e8,#101a17f7);display:flex;align-items:center;justify-content:center;padding:20px;z-index:10;overflow:auto}
+.card{width:min(560px,100%);background:#1c2d25;border:1px solid #c8a95f88;border-radius:18px;padding:22px;box-shadow:0 15px 50px #0008}
+.card h1{font-family:Georgia,serif;font-size:clamp(27px,7vw,40px);margin:5px 0 8px;color:#f4d58e}.eyebrow{font-size:10px;letter-spacing:2px;color:#cdb77d;font-weight:900}.card p{line-height:1.5;color:#e0ddcf;font-size:13px}.start{background:#d8b76a;color:#1c251d;border:0;border-radius:10px;padding:12px 18px;font-weight:900;font-size:15px;width:100%;margin-top:7px}
+.small{font-size:11px!important;color:#bdbba9!important}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div class="hud"><div class="pill" id="clock">08:00 ☀️</div><div class="pill" id="chapter">CAPÍTULO 1/5</div><div class="pill" id="date">02 MAR 2025</div></div>
+<div id="mission">Objetivo: explore o retiro.</div><div id="toast"></div>
+<div id="dialogue"><div id="speaker"></div><div id="line"></div><div id="choices"></div></div>
+<div id="panel"><div id="speaker"></div><div id="line"></div><div id="choices"></div></div>
+<div id="controls"><div class="pad"><button class="ctrl up" data-dir="up">▲</button><button class="ctrl left" data-dir="left">◀</button><button class="ctrl down" data-dir="down">▼</button><button class="ctrl right" data-dir="right">▶</button></div><div class="actions"><button class="action" id="sleep">DORMIR</button><button class="action primary" id="interact">INTERAGIR</button></div></div>
+<div id="hint">Setas/WASD para andar · INTERAGIR perto de pessoas e locais</div>
+<div id="intro"><div class="card"><div class="eyebrow">UM JOGO NARRATIVO EM CINCO CAPÍTULOS</div><h1>Onde Tudo Começou</h1><p>Uma história sobre encontros, conversas, confiança e momentos que ficam na memória.</p><p><b>Você controla Luana durante todo o jogo.</b> Braian, familiares, amigos e participantes são personagens não jogáveis. Explore os cenários, converse com eles e cumpra os objetivos de cada capítulo.</p><p class="small">Controles: setas ou WASD no computador; botões na tela no celular. O progresso fica salvo neste navegador quando possível.</p><button class="start" id="start">COMEÇAR A HISTÓRIA</button><button class="start" id="continue" style="display:none;background:#536b57;color:white">CONTINUAR JOGO SALVO</button></div></div>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+let W=innerWidth,H=innerHeight,S=1,ox=0,oy=0;
+function resize(){const d=devicePixelRatio||1;canvas.width=innerWidth*d;canvas.height=innerHeight*d;canvas.style.width=innerWidth+'px';canvas.style.height=innerHeight+'px';ctx.setTransform(d,0,0,d,0,0);W=innerWidth;H=innerHeight;S=Math.min(W/960,H/540);ox=(W-960*S)/2;oy=(H-540*S)/2}
+addEventListener('resize',resize);resize();
+const $=id=>document.getElementById(id);
+let chapter=1,scene='retreat',clockMin=8*60,day=1,dayElapsed=0,started=false,dialogue=null,move={up:false,down:false,left:false,right:false};
+let player={x:470,y:350,speed:2.35},mission='',toastTimer=0,nightDone=0,found=new Set(),retreatIntro=false,chapter2Days=0,chatIndex=0,homeTasks=new Set(),mallDone=new Set(),parentsTalk=new Set(),parkDone=new Set(),flashback=false,ringLost=false,ending=false;
+const sceneNames={retreat:'RETIRO',home:'CASA DE LUANA',mall:'SHOPPING',square:'PRAÇA',waterpark:'PARQUE AQUÁTICO',final:'PRAÇA'};
+const char=(x,y,name,color,role='npc',extra={})=>({x,y,name,color,role,...extra});
+let npcs=[];
+function toast(t){$('toast').textContent=t;$('toast').style.display='block';toastTimer=2.4}
+function setMission(t){mission=t;$('mission').textContent=t}
+function dateLabel(){if(chapter===1){return ['02 MAR 2025','03 MAR 2025','04 MAR 2025'][Math.min(day-1,2)]}if(chapter===2){let d=new Date(2025,2,5+Math.max(0,day-1));return d.toLocaleDateString('pt-BR',{day:'2-digit',month:'short',year:'numeric'}).toUpperCase()}if(chapter===3)return '26 ABR 2025';if(chapter===4)return 'MAIO 2025';return 'DEZ 2025'}
+function isNight(){let t=clockMin%(24*60);return t>=18*60||t<6*60}
+function updateHud(){$('clock').textContent=String(Math.floor(clockMin/60)%24).padStart(2,'0')+':'+String(Math.floor(clockMin%60)).padStart(2,'0')+(isNight()?' 🌙':' ☀️');$('chapter').textContent='CAPÍTULO '+chapter+'/5';$('date').textContent=dateLabel();$('mission').textContent=mission}
+function showDialogue(name,lines,choices=null){dialogue={name,lines:Array.isArray(lines)?lines:[lines],i:0,choices};$('dialogue').style.display='block';$('speaker').textContent=name;$('line').textContent=dialogue.lines[0];renderChoices()}
+function renderChoices(){let c=$('choices');c.innerHTML='';if(!dialogue)return;if(dialogue.choices){dialogue.choices.forEach((it,i)=>{let b=document.createElement('button');b.className='choice'+(i?' alt':'');b.textContent=it.label;b.onclick=it.action;c.appendChild(b)})}else{let b=document.createElement('button');b.className='choice';b.textContent=dialogue.i<dialogue.lines.length-1?'CONTINUAR':'FECHAR';b.onclick=advance;c.appendChild(b)}}
+function advance(){if(!dialogue)return;if(dialogue.choices)return;dialogue.i++;if(dialogue.i>=dialogue.lines.length){dialogue=null;$('dialogue').style.display='none';$('choices').innerHTML='';return}$('line').textContent=dialogue.lines[dialogue.i];renderChoices()}
+function closeDialogue(){dialogue=null;$('dialogue').style.display='none';$('choices').innerHTML=''}
+function choose(label,action){showDialogue('ESCOLHA',[label],[{label:'CONFIRMAR',action:()=>{closeDialogue();action()}}])}
+function setupScene(){
+ player.x=470;player.y=350;npcs=[];
+ if(scene==='retreat'){
+  npcs=[char(360,260,'Organizador','#d5a16b'),char(450,400,'Amiga de Luana','#ad7188'),char(730,300,'Participante','#709aa0'),char(160,310,'Participante fora do quarto','#c58b4c','fugitive',{room:'Alojamento A'}),char(990,310,'Participante fora do quarto','#7589b4','fugitive',{room:'Alojamento B'})];
+  if(chapter===1&&day===3)npcs.push(char(570,350,'Braian','#b8b6ad','braian'));
+ }
+ if(scene==='home')npcs=[char(760,280,'Mãe de Luana','#a96d78')];
+ if(scene==='mall')npcs=[char(520,320,'Braian','#333b3b','braian')];
+ if(scene==='square')npcs=[char(520,320,'Braian','#333b3b','braian'),char(690,270,'Pai de Braian','#6f6554'),char(750,340,'Mãe de Braian','#b47b82')];
+ if(scene==='waterpark')npcs=[char(800,320,'Visitante','#739caa')];
+ if(scene==='final')npcs=[char(500,320,'Braian','#333b3b','braian'),char(680,280,'Mãe de Luana','#a96d78'),char(760,350,'Avó de Luana','#8e8c88')];
+}
+function goChapter(n){chapter=n;clockMin=8*60;day=1;scene=n===1?'retreat':n===2?'home':n===3?'mall':n===4?'square':'waterpark';setupScene();closeDialogue();
+ const missions={1:'Objetivo: converse com o organizador e conheça o retiro.',2:'Objetivo: procure o Instagram de Braian e responda à primeira mensagem.',3:'Objetivo: aproveite o passeio no shopping com Braian.',4:'Objetivo: converse com Braian e conheça os pais dele.',5:'Flashback: explore o parque. Entre na piscina quando quiser.'};
+ setMission(missions[n]);updateHud();save();
+}
+function finishChapter(n){if(n===5){ending=true;scene='final';setupScene();setMission('FIM — uma nova lembrança para guardar.');showDialogue('Luana e Braian',['E assim, entre tantas lembranças, os dois começaram a escrever uma nova parte da própria história.','FIM. Obrigado por jogar Onde Tudo Começou.'],[{label:'VER CRÉDITOS',action:()=>{closeDialogue();showDialogue('CRÉDITOS',['Uma história inspirada nas lembranças compartilhadas por você.','Personagem jogável: Luana.\\nPersonagens não jogáveis: Braian, familiares, amigos e participantes.','Fim do Capítulo 5.'],[{label:'VOLTAR AO MENU',action:()=>{closeDialogue();$('intro').style.display='flex'}}])}}]);save();return}
+ showDialogue('CAPÍTULO CONCLUÍDO',['Você concluiu o capítulo '+n+'. A história continua...'],[{label:'PRÓXIMO CAPÍTULO',action:()=>goChapter(n+1)}]);
+}
+function sleep(){if(dialogue)return;if(chapter===1){toast('Durante o retiro, siga o horário e as atividades da organização.');return}clockMin+=240;dayElapsed+=1;if(chapter===2){chapter2Days++;day++;if(chapter2Days>=8){showDialogue('Luana',['Os dias passaram. Depois de tantas conversas, os dois perceberam que queriam tentar algo sério.'],[{label:'COMEÇAR ALGO SÉRIO',action:()=>finishChapter(2)}]);return}toast('Você descansou. Quatro horas se passaram.');setMission('Dia '+Math.min(chapter2Days+1,8)+' de 8: continue sua rotina e suas conversas.')}else toast('Você descansou por quatro horas.');updateHud();save()}
+$('sleep').onclick=sleep;
+function nearest(){let best=null,d=1e9;for(const n of npcs){let z=Math.hypot(n.x-player.x,n.y-player.y);if(z<d){d=z;best=n}}return d<80?best:null}
+function interact(){
+ if(dialogue){advance();return}
+ const n=nearest();
+ if(scene==='retreat'){
+  if(chapter!==1)return;
+  if(n){
+   if(n.role==='fugitive'){
+    if(!isNight()){showDialogue(n.name,['Você encontra a pessoa fora do alojamento. A ronda noturna ainda não começou.']);return}
+    if(found.has(n.room)){toast('Esse participante já voltou ao quarto.');return}
+    showDialogue('Luana',['Você deveria estar no seu quarto. Vamos, vou acompanhar você até o alojamento.'],[{label:'LEVAR AO '+n.room.toUpperCase(),action:()=>{found.add(n.room);toast('Participante voltou ao alojamento.');if(found.size===2){setMission('Ronda concluída! Converse com o organizador.')}setupScene()}}]);return;
+   }
+   if(n.name==='Organizador'){showDialogue('Organizador',['Bem-vinda, Luana! Obrigado por ajudar nesses três dias.','Durante a noite, faça rondas e confira se todos estão nos alojamentos.'],[{label:'ENTENDI',action:()=>{closeDialogue();retreatIntro=true;setMission('Objetivo: explore o retiro. Depois, aguarde a ronda noturna.')}}]);return}
+   if(n.name==='Amiga de Luana'){showDialogue('Amiga',['Que bom que você veio! Vou te apresentar alguns amigos ao longo do retiro.']);return}
+   if(n.role==='braian'){showDialogue('Braian',['Oi! Tudo bem? A gente foi apresentado pelos seus amigos, né?','Prazer em te conhecer, Luana.']);return}
+   showDialogue(n.name,['Oi, Luana! Tudo bem?']);return;
+  }
+  if(Math.hypot(player.x-580,player.y-120)<110){showDialogue('Ponto de organização',['Aqui é onde você pode receber as orientações da equipe.']);return}
+  toast('Explore o retiro e se aproxime dos personagens.');return;
+ }
+ if(scene==='home'){
+  if(n&&n.name==='Mãe de Luana'){showDialogue('Mãe de Luana',['Filha, tem algumas coisinhas para ajudar em casa?','Obrigada pela ajuda, viu?']);return}
+  const tasks=[['Arrumar a sala',280,210],['Organizar os livros',490,180],['Ajudar com a louça',680,410]];
+  let t=tasks.find(x=>Math.hypot(player.x-x[1],player.y-x[2])<75&&!homeTasks.has(x[0]));
+  if(t){homeTasks.add(t[0]);toast(t[0]+' concluído.');if(homeTasks.size===3)setMission('Tarefas feitas! Confira o celular para procurar Braian.');return}
+  if(Math.hypot(player.x-500,player.y-280)<100){showDialogue('Celular de Luana',['Você abre o Instagram e começa a procurar o perfil de Braian. Depois de um tempo, finalmente encontra.','O cansaço chega e você dorme por muitas horas.'],[{label:'CONTINUAR',action:()=>{closeDialogue();clockMin+=900;chapter2Days=0;day=1;setMission('Objetivo: mande uma mensagem sobre o copo perdido.');toast('15 horas depois...');save()}}]);return}
+  if(Math.hypot(player.x-850,player.y-150)<95){showDialogue('Instagram',['Perfil encontrado: Braian. Você decide mandar uma mensagem sobre o copo.'],[{label:'MANDAR MENSAGEM',action:()=>{closeDialogue();chatIndex=1;showDialogue('Conversa no celular',['Luana: Oi! Você conseguiu recuperar o copo?','Braian: Ainda não consegui recuperar. Mas podemos conversar por aqui.'],[{label:'CONTINUAR',action:()=>{closeDialogue();setMission('Objetivo: continue sua rotina. Você pode dormir para avançar o dia.')}}])}}]);return}
+  toast('Explore a casa. Procure o celular e ajude nas tarefas.');return;
+ }
+ if(scene==='mall'){
+  const spots=[['Brinquedos',260,250],['Praça de alimentação',500,400],['Lojas de roupas',760,230]];
+  let s=spots.find(x=>Math.hypot(player.x-x[1],player.y-x[2])<95&&!mallDone.has(x[0]));
+  if(s){mallDone.add(s[0]);let lines=s[0]==='Brinquedos'?['Luana e Braian escolhem um brinquedo para ir juntos.','Entre risadas, os dois aproveitam o passeio.']:s[0]==='Praça de alimentação'?['Eles param para comer e conversar.','O passeio fica ainda mais gostoso com boas conversas.']:['Os dois entram em algumas lojas e olham roupas.','Eles brincam dando opiniões sobre as peças.'];showDialogue(s[0],lines);if(mallDone.size===3)setMission('Vocês aproveitaram todas as atividades. Volte até Braian para a surpresa.');return}
+  if(n&&n.role==='braian'){if(mallDone.size===3){showDialogue('Braian',['Luana, tem uma coisa que eu queria te perguntar...','Você aceita namorar comigo?'],[{label:'ACEITAR ❤️',action:()=>finishChapter(3)},{label:'RECUSAR',action:()=>{showDialogue('Luana',['larga de mentira você aceitou'],[{label:'VOLTAR AO PASSEIO',action:()=>closeDialogue()}])}}]);}else showDialogue('Braian',['Vamos aproveitar o shopping! Ainda temos coisas para fazer.']);return}
+  toast('Visite os brinquedos, a praça de alimentação e as lojas.');return;
+ }
+ if(scene==='square'){
+  if(n){if(n.name==='Braian'){showDialogue('Braian',['Luana, queria que você conhecesse meus pais.','Mãe, pai, essa é a Luana.']);return}
+   if(n.name==='Pai de Braian'){parentsTalk.add('pai');showDialogue('Pai de Braian',['Prazer em conhecer você, Luana. Seja bem-vinda!']);}
+   if(n.name==='Mãe de Braian'){parentsTalk.add('mae');showDialogue('Mãe de Braian',['Oi, Luana! O Braian já falou um pouquinho de você. É um prazer te conhecer.']);}
+   if(parentsTalk.size===2)setMission('Você conheceu os pais de Braian. Aproveite a praça e depois conclua o capítulo.');
+   return}
+  let snack=Math.hypot(player.x-300,player.y-400)<100;if(snack){toast('Vocês compraram um lanche e dividiram o momento.');parkDone.add('lanche');return}
+  if(Math.hypot(player.x-500,player.y-450)<90){showDialogue('Luana',['O encontro foi tranquilo. Aos poucos, o nervosismo foi passando.'],[{label:'CONCLUIR CAPÍTULO',action:()=>finishChapter(4)}]);return}
+  toast('Converse com os pais de Braian e explore a praça.');return;
+ }
+ if(scene==='waterpark'){
+  const rides=[['Toboágua',250,220],['Brinquedos',480,190],['Piscina',700,360]];
+  let r=rides.find(x=>Math.hypot(player.x-x[1],player.y-x[2])<100&&!parkDone.has(x[0]));
+  if(r){parkDone.add(r[0]);if(r[0]==='Piscina'){ringLost=true;showDialogue('Flashback — piscina',['Luana entra na piscina para aproveitar o dia.','Enquanto brinca na água, percebe que a aliança não está mais no dedo. Ela procura, mas não consegue encontrá-la.','O flashback termina com a lembrança da aliança perdida.'],[{label:'VOLTAR AO PRESENTE',action:()=>{closeDialogue();flashback=false;scene='final';clockMin=18*60;setupScene();setMission('Objetivo: encontre Braian e viva a surpresa que ele preparou.');save()}}]);}else showDialogue(r[0],['Luana aproveita o parque aquático e se diverte antes de ir à piscina.']);return}
+  toast('Explore o parque e, quando quiser, entre na piscina.');return;
+ }
+ if(scene==='final'){
+  if(n&&n.role==='braian'){showDialogue('Braian',['Eu preparei uma surpresa. Sei que aquela primeira aliança se perdeu, mas queria te entregar outra.','Luana, aceita renovar esse nosso pedido e continuar construindo nossa história comigo?'],[{label:'ACEITAR ❤️',action:()=>{showDialogue('Braian',['Essa é para você. Espero que goste.'],[{label:'CONTINUAR',action:()=>{closeDialogue();setMission('Objetivo: apresente Braian à sua mãe e à sua avó.')}}])}}]);return}
+  if(n&&n.name==='Mãe de Luana'){showDialogue('Mãe de Luana',['Então você é o Braian! Prazer em conhecer você.']);parentsTalk.add('maeLuana');}
+  else if(n&&n.name==='Avó de Luana'){showDialogue('Avó de Luana',['Seja bem-vindo, meu filho. É bom conhecer você.']);parentsTalk.add('avo');}
+  if(parentsTalk.has('maeLuana')&&parentsTalk.has('avo')){setMission('Todos se conheceram. A história termina com Luana e Braian juntos.');setTimeout(()=>{if(scene==='final'&&!ending){ending=true;showDialogue('FIM',['Luana apresentou Braian à mãe e à avó. Entre encontros, conversas e lembranças, os dois seguem juntos, felizes com tudo o que ainda vão viver.','FIM — Obrigado por jogar!'],[{label:'VER CRÉDITOS',action:()=>showDialogue('CRÉDITOS',['Onde Tudo Começou','Uma história em cinco capítulos.','Personagem jogável: Luana.','Fim.'],[{label:'VOLTAR AO MENU',action:()=>{$('intro').style.display='flex';closeDialogue()}}])}])}},700)}
+  return;
+ }
+}
+$('interact').onclick=interact;
+document.querySelectorAll('[data-dir]').forEach(b=>{let d=b.dataset.dir;b.addEventListener('pointerdown',e=>{e.preventDefault();move[d]=true;b.setPointerCapture(e.pointerId)});['pointerup','pointercancel','lostpointercapture'].forEach(ev=>b.addEventListener(ev,()=>move[d]=false))});
+addEventListener('keydown',e=>{let k=e.key.toLowerCase();if(k==='arrowup'||k==='w')move.up=true;if(k==='arrowdown'||k==='s')move.down=true;if(k==='arrowleft'||k==='a')move.left=true;if(k==='arrowright'||k==='d')move.right=true;if(k===' '||k==='enter'){e.preventDefault();interact()}});
+addEventListener('keyup',e=>{let k=e.key.toLowerCase();if(k==='arrowup'||k==='w')move.up=false;if(k==='arrowdown'||k==='s')move.down=false;if(k==='arrowleft'||k==='a')move.left=false;if(k==='arrowright'||k==='d')move.right=false});
+function save(){try{localStorage.setItem('ondeTudoComecouSave',JSON.stringify({chapter,scene,clockMin,day,chapter2Days,found:[...found],mallDone:[...mallDone],parentsTalk:[...parentsTalk],homeTasks:[...homeTasks],parkDone:[...parkDone],ringLost}))}catch(e){}}
+function load(){try{let s=JSON.parse(localStorage.getItem('ondeTudoComecouSave'));if(!s)return false;chapter=s.chapter;scene=s.scene;clockMin=s.clockMin;day=s.day;chapter2Days=s.chapter2Days||0;found=new Set(s.found||[]);mallDone=new Set(s.mallDone||[]);parentsTalk=new Set(s.parentsTalk||[]);homeTasks=new Set(s.homeTasks||[]);parkDone=new Set(s.parkDone||[]);ringLost=!!s.ringLost;setupScene();setMission('Continue sua aventura.');updateHud();return true}catch(e){return false}}
+$('start').onclick=()=>{$('intro').style.display='none';started=true;goChapter(1);showDialogue('Luana',['2 de março de 2025. Cheguei ao retiro católico para ajudar na organização dos três dias.','Vou conhecer o espaço e ajudar a equipe.']);};
+if(load())$('continue').style.display='block';
+$('continue').onclick=()=>{$('intro').style.display='none';started=true;updateHud();toast('Jogo carregado.');};
+function drawPerson(x,y,color,isPlayer=false,white=false){
+ ctx.fillStyle='#342d2a';ctx.fillRect(x-9,y+20,8,12);ctx.fillRect(x+2,y+20,8,12);
+ ctx.fillStyle=isPlayer?'#9e5972':color;ctx.fillRect(x-11,y+4,22,19);
+ ctx.fillStyle='#98654f';ctx.fillRect(x-9,y-10,18,17);
+ ctx.fillStyle=white?'#e5e3da':'#171515';ctx.fillRect(x-11,y-13,22,8);ctx.fillRect(x-12,y-6,5,9);ctx.fillRect(x+7,y-6,5,9);
+ ctx.fillStyle='#1a1715';ctx.fillRect(x-5,y-3,2,2);ctx.fillRect(x+4,y-3,2,2);
+ if(isPlayer){ctx.fillStyle='#eac3ad';ctx.fillRect(x-4,y+9,8,3)}
+}
+function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
+function label(t,x,y,c='#fff0cf',s=12){ctx.fillStyle=c;ctx.font=`bold ${s}px system-ui`;ctx.textAlign='center';ctx.fillText(t,x,y)}
+function drawScene(){
+ ctx.clearRect(0,0,W,H);ctx.save();ctx.translate(ox,oy);ctx.scale(S,S);
+ let night=isNight(),bg='#58744e',path='#b8a47b';
+ if(scene==='retreat'){
+  rect(0,0,960,540,night?'#253d38':bg);for(let y=8;y<540;y+=31)for(let x=8;x<960;x+=37)rect(x+(y%4)*3,y,3,2,night?'#344e42':'#718a59');
+  rect(0,235,960,95,path);rect(390,0,150,540,path);rect(0,395,960,65,path);
+  [[90,110,190,130,'ALOJAMENTO A'],[920,110,190,130,'ALOJAMENTO B'],[90,520,190,130,'ALOJAMENTO C']].forEach(r=>{rect(r[0],r[1],r[2],r[3],'#8b684b');rect(r[0]+7,r[1]+7,r[2]-14,r[3]-14,'#b58a62');label(r[4],r[0]+r[2]/2,r[1]-8);rect(r[0]+r[2]/2-13,r[1]+r[3]-18,26,18,'#503a2e')});
+  rect(470,55,220,145,'#d7c7a2');rect(480,65,200,125,'#eee0bd');label('PONTO DE ORGANIZAÇÃO',580,45,'#fff1ce',11);
+  rect(750,70,145,125,'#b9a98b');rect(760,80,125,105,'#e2d6b9');label('CAPELA',822,65);
+  for(const [x,y] of [[330,90],[350,110],[850,390],[900,410],[320,480],[700,475]]){rect(x-5,y+12,10,24,'#65452e');rect(x-19,y-10,38,30,'#315a3c');rect(x-12,y-21,24,20,'#3d7048')}
+  if(!night||chapter!==1)npcs.filter(n=>n.role!=='fugitive').forEach(n=>drawPerson(n.x,n.y,n.color,false,n.role==='braian'));
+  if(night&&chapter===1)npcs.filter(n=>n.role==='fugitive'&&!found.has(n.room)).forEach(n=>{drawPerson(n.x,n.y,n.color);label('!',n.x,n.y-28,'#ffe17d',22)});
+ }else if(scene==='home'){
+  rect(0,0,960,540,'#8a9b75');rect(65,45,830,450,'#d7c6a2');rect(85,65,790,410,'#e8d9b9');rect(90,65,780,65,'#b88768');label('CASA DE LUANA',480,105,'#fff2d5',18);
+  rect(170,190,160,95,'#987451');rect(185,200,130,75,'#c4a47b');label('SALA',250,185);
+  rect(420,170,150,90,'#7795a0');label('LIVROS',495,160);rect(630,300,160,80,'#8d7563');label('COZINHA',710,290);
+  rect(430,310,150,100,'#5c6b85');label('CELULAR',505,360,'#fff',14);rect(800,140,60,70,'#6a8459');label('QUARTO',830,130);
+ }else if(scene==='mall'){
+  rect(0,0,960,540,'#8b7d9a');rect(30,30,900,480,'#d9d3d9');rect(30,30,900,55,'#635a70');label('SHOPPING · 26 DE ABRIL',480,65,'#fff',18);
+  rect(110,140,260,260,'#8b658c');rect(120,150,240,240,'#c99ac4');label('BRINQUEDOS',240,132,'#fff',15);rect(390,310,210,120,'#b47b4d');label('PRAÇA DE ALIMENTAÇÃO',495,300,'#fff',12);rect(660,140,220,240,'#618b8d');label('LOJAS DE ROUPAS',770,132,'#fff',14);
+  for(let i=0;i<5;i++){rect(140+i*43,190,23,70,['#e7c56f','#a6c4d0','#d77e7b'][i%3]);}
+ }else if(scene==='square'||scene==='final'){
+  rect(0,0,960,540,scene==='final'?'#435e4b':'#66845a');rect(0,235,960,95,'#b8a47b');rect(410,0,140,540,'#b8a47b');
+  for(const [x,y] of [[120,130],[230,430],[800,110],[850,420],[670,470]]){rect(x-5,y+12,10,24,'#65452e');rect(x-22,y-15,44,35,'#315a3c');rect(x-13,y-27,26,23,'#3d7048')}
+  rect(240,370,130,45,'#9c6c42');label('LANCHES',305,360);rect(430,420,120,18,'#674b38');label('BANCO',490,412);
+  label(scene==='final'?'UM NOVO COMEÇO':'PRAÇA',480,50,'#fff0ce',18);
+ }else if(scene==='waterpark'){
+  rect(0,0,960,540,'#e6c77e');rect(40,50,880,440,'#7eb5c0');rect(55,65,850,410,'#a8d5d5');rect(70,300,820,160,'#4f9eb1');label('PARQUE AQUÁTICO · FLASHBACK',480,95,'#fff',17);
+  rect(130,145,110,155,'#e8a14f');rect(160,145,50,155,'#d46e65');label('TOBOÁGUA',185,135);rect(390,130,150,85,'#d9a24d');label('BRINQUEDOS',465,120);rect(620,260,250,150,'#4d9eb5');label('PISCINA',745,250,'#fff',16);
+ }
+ // characters
+ npcs.forEach(n=>{if(scene==='retreat'&&isNight()&&n.role!=='fugitive')return;drawPerson(n.x,n.y,n.color,false,n.role==='braian')});
+ drawPerson(player.x,player.y,'#a65d74',true);
+ ctx.restore();
+}
+let last=performance.now();
+function loop(now){let dt=Math.min((now-last)/1000,.05);last=now;
+ if(started&&!dialogue){
+  if(scene==='retreat'&&chapter===1){
+   clockMin+=dt*90; // 4 min real = 6 game hours; day/night segments are each 4 real minutes
+   let n=isNight();if(n&&!window.wasNight){window.wasNight=true;toast('Anoiteceu. Comece a ronda!');if(retreatIntro)setMission('Objetivo: encontre os participantes fora dos alojamentos.')}if(!n&&window.wasNight){window.wasNight=false;day++;if(day>3)day=3;toast('Um novo dia começou no retiro.')}
+  }else if(scene==='home'&&chapter===2){clockMin+=dt*90}
+  let dx=(move.right?1:0)-(move.left?1:0),dy=(move.down?1:0)-(move.up?1:0),len=Math.hypot(dx,dy)||1;
+  if(dx||dy){player.x+=dx/len*player.speed*60*dt;player.y+=dy/len*player.speed*60*dt}
+  player.x=Math.max(24,Math.min(936,player.x));player.y=Math.max(30,Math.min(510,player.y));
+ }
+ if(toastTimer>0){toastTimer-=dt;if(toastTimer<=0)$('toast').style.display='none'}
+ drawScene();updateHud();requestAnimationFrame(loop)}
+setupScene();requestAnimationFrame(loop);
+})();
+</script>
+</body></html>
